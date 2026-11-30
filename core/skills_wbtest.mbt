@@ -24,3 +24,34 @@ test "skill ledger rejects a forged active identity hash" {
   }
   assert_eq(outcome, "skill_hash_invalid")
 }
+
+fn skill_trace_identity(run : String, trajectory : String) -> Json {
+  {
+    "run": run, "task": "task", "trajectory": trajectory, "score": 0.5,
+    "at": "2026-11-30T00:00:00Z", "skills_sha256": "0".repeat(64),
+  }
+}
+
+fn skill_trace_for(id : String, run : String, trajectory : String) -> Json {
+  {
+    "version": 1, "id": id, "run": run, "task": "task", "trajectory": trajectory,
+    "score": 0.5, "at": "2026-11-30T00:00:00Z", "skills_sha256": "0".repeat(64),
+  }
+}
+
+test "skill trace id is the content address" {
+  let identity = skill_trace_identity("run", "first")
+  let id = @base.hex_hash(@base.canonical(identity))
+  let entry : Entry = {
+    id, path: "state/skills/raw/" + id + ".json", kind: "state", format: "json",
+    sha256: "0".repeat(64), sources: [], stale: false,
+  }
+  validate_skill_trace(entry, skill_trace_for(id, "run", "first"))
+  let outcome = try {
+    validate_skill_trace(entry, skill_trace_for(id, "run", "edited"))
+    "accepted"
+  } catch {
+    @base.Fault(message) => message
+  }
+  assert_eq(outcome, "skill_trace_identity_invalid")
+}

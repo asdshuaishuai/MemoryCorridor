@@ -21,7 +21,7 @@ state/skills/
 - `generation`/`iteration`/`best_score`：accepted 代数、总迭代和严格门禁基线。
 - `updated_at`：最后写入时间。
 
-`raw/<sha256>.json` 保存 `run/task/trajectory/score/at/skills_sha256`；轨迹不可修改，相同内容重放，不同内容同 id 冲突。它不进入知识目录、检索、OKF 或工作区投影。
+`raw/<sha256>.json` 保存 `run/task/trajectory/score/at/skills_sha256`；id 是六个身份字段的 canonical 哈希，核心读取时会重算，轨迹不可修改，相同内容重放，不同内容同 id 冲突。它不进入知识目录、检索、OKF 或工作区投影。
 
 ## 操作
 
@@ -55,4 +55,4 @@ Inference Agent（只注入 active skills，不读 wiki）
 - 引擎不调用模型、不跑 benchmark；`skill`/`purpose`/`body` 都是宿主提交的数据。
 - skill 经验层独立于 `index.mbt.md`、`wiki/`、OKF、`state/memory` 和 `workspaces/`；不进入知识目录、检索、pack 的知识页投影。
 - `state/skills/` 参与目录指纹、事务恢复、`verify`、`pack`；`state/skills` 加入 `state_directories()` 的单一白名单。
-- `scripts/skills_e2e.py` 覆盖轨迹重放、pattern 基线、proposal 初始化门槛、gating、rejected 不改 active、外部编辑检测、rollback 保留 wiki、rebuild/verify；`core/skills_wbtest.mbt` 覆盖伪造 active 哈希。二者入快速/全量门禁。
+- `scripts/skills_e2e.py` 覆盖轨迹重放、pattern 基线、proposal 初始化门槛、gating、rejected 不改 active、外部编辑检测、rollback 保留 wiki、rebuild/verify；`core/skills_wbtest.mbt` 覆盖伪造 active 哈希与轨迹内容地址。二者入快速/全量门禁。

@@ -186,5 +186,17 @@ pub fn validate_skill_trace(entry : Entry, value : Json) -> Unit raise @base.Fau
   skill_text(@base.text(@base.field(value, "trajectory")), "trace_trajectory", 262144)
   skill_score(@base.field(value, "score"))
   skill_time(@base.text(@base.field(value, "at")), "trace_at")
-  if !skill_hash_ok(@base.text(@base.field(value, "skills_sha256"))) { @base.fail("skill_trace_skills_hash_invalid") }
+  let skills_sha256 = @base.text(@base.field(value, "skills_sha256"))
+  if !skill_hash_ok(skills_sha256) { @base.fail("skill_trace_skills_hash_invalid") }
+  // The trace id is the content address of the six identity fields. Checking
+  // only the filename would let an external edit keep a valid-looking name
+  // while replacing the trajectory.
+  let identity : Json = {
+    "run": @base.field(value, "run"), "task": @base.field(value, "task"),
+    "trajectory": @base.field(value, "trajectory"), "score": @base.field(value, "score"),
+    "at": @base.field(value, "at"), "skills_sha256": skills_sha256,
+  }
+  if id != @base.hex_hash(@base.canonical(identity)) {
+    @base.fail("skill_trace_identity_invalid")
+  }
 }
