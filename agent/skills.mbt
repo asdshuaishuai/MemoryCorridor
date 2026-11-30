@@ -129,10 +129,6 @@ fn skill_append(ledger : Json, key : String, row : Json, limit : Int) -> Json ra
   skill_with(ledger, key, bounded.to_json())
 }
 
-fn skill_hash(name : String, skill : String, purpose : String) -> String {
-  @base.hex_hash("skill-v1\n" + name + "\n" + skill + "\n" + purpose)
-}
-
 pub fn skill_snapshot(store : @vault.Storage, entries : Array[@core.Entry], request : Json) -> Json raise @base.Fault {
   @base.keys(request, ["op", "vault", "request_id", "progress"])
   @vault.verify(store, entries)
@@ -375,7 +371,7 @@ pub fn skill_proposal_resolve(store : @vault.Storage, entries : Array[@core.Entr
       if @base.text(@base.field(row, "name")) != name { next_active.push(row) }
     }
     next_active.push({
-      "name": name, "skill": skill, "purpose": purpose, "sha256": skill_hash(name, skill, purpose),
+      "name": name, "skill": skill, "purpose": purpose, "sha256": @core.skill_identity(name, skill, purpose),
     })
     if next_active.length() > 32 { @base.fail("skill_active_count_invalid") }
     let generation = skill_integer(@base.field(ledger, "generation")) + 1

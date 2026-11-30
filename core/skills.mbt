@@ -28,7 +28,7 @@ fn skill_text(value : String, field : String, limit : Int) -> Unit raise @base.F
   }
 }
 
-fn skill_identity(name : String, skill : String, purpose : String) -> String {
+pub fn skill_identity(name : String, skill : String, purpose : String) -> String {
   @base.hex_hash("skill-v1\n" + name + "\n" + skill + "\n" + purpose)
 }
 
