@@ -42,6 +42,10 @@
 - `impact-audit` 比较持久化工单冻结的输入与当前 vault，只把漂移记为候选（`opened`/`updated`/`resolved`/`replayed`），宿主用 `impact-resolve` 记录处理决定，之后只有输入再次变化才重新打开。`execution:"host_required"` 只出现在记录计划等待宿主执行的写操作上（`purpose-suggest`、`overview-suggest`、`research-topic`、`review-resolve`、`impact-resolve`），读操作没有这个含义。
 - 需要模型或联网的环节一律由宿主完成：`research-topic` 只生成查询工单，宿主联网后把结果写入 `raw/`、再 `scan`，最后 `research-complete` 或 `research-cancel` 关闭；`purpose-suggest`/`overview-suggest` 冻结上下文供宿主生成建议，人工确认后 `purpose-apply`/`overview-apply` 原子发布；向量由宿主经 `embedding-plan` → 外部模型 → `embedding-submit` 供给。
 
+- 观测：`scripts/dashboard.sh --vault /abs/vault [--workspace <id>] [--serve]` 生成/启动独立 HTML，展示知识库/记忆/梦境/情感四维状态、进度与事件日志；不读取页面或记忆正文。
+
+- 技能进化：`skill-snapshot` 取 active/wiki；执行轨迹用 `skill-trace-submit`；Maintainer 用 `skill-wiki-apply` 更新 pattern；Proposer 用 `skill-proposal-submit`，经 validation 后用 `skill-proposal-resolve` 严格门禁激活；`skill-rollback` 只回滚技能，wiki 保留。
+
 ## 推荐 Agent 工作流
 
 1. `session-open` 固定 vault；需要项目级记忆时先 `workspace-open`（路径由宿主规范化）。

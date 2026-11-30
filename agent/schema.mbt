@@ -10,18 +10,19 @@ pub fn input_schema(t : Tool) -> Json {
   let required : Array[String] = if t.name == "session-open" { ["vault"] } else { [] }
   for name in t.fields {
     let ty = if ["pages", "items", "queries", "capabilities", "sources", "conditions",
-      "kinds", "ids", "claims"].contains(name) { "array" }
-      else if name == "archived" || name == "pinned" || name == "enabled" { "boolean" }
+      "kinds", "ids", "claims", "wiki_refs"].contains(name) { "array" }
+      else if name == "archived" || name == "pinned" || name == "enabled" || name == "include_trajectory" { "boolean" }
       else { match name {
         "limit" | "budget" | "hops" | "start" | "end" | "step" | "seed" => "integer"
-        "cosine_floor" | "salience" | "valence" | "outcome" => "number"
+        "cosine_floor" | "salience" | "valence" | "outcome" | "score" => "number"
         "analysis" | "space" | "query_vector" | "vector_candidates" | "request" | "result" | "policy" | "params" | "body" | "emotion" | "inputs" | "target" => "object"
         _ => "string"
       } }
     properties[name] = if ty == "array" {
       { "type": ty, "items": if ["queries", "capabilities", "sources", "conditions",
         "kinds", "ids"].contains(name) ||
-        (t.name == "workspace-wiki-plan" && name == "pages") { { "type": "string" } }
+        (t.name == "workspace-wiki-plan" && name == "pages") ||
+        (t.name == "skill-proposal-submit" && name == "wiki_refs") { { "type": "string" } }
         else { { "type": "object" } } }
     } else if ty == "integer" {
       if t.name == "evo-init" && name == "seed" {
@@ -53,6 +54,8 @@ pub fn input_schema(t : Tool) -> Json {
     } else if ty == "number" {
       let (low, high) = match (t.name, name) {
         ("evo-observe", "valence") | ("evo-observe", "outcome") => (-1.0, 1.0)
+        ("skill-proposal-resolve", "score") => (0.0, 1.0)
+        ("skill-trace-submit", "score") => (0.0, 1.0)
         _ => (0.0, 1.0)
       }
       { "type": ty, "minimum": low, "maximum": high }
@@ -72,7 +75,9 @@ pub fn input_schema(t : Tool) -> Json {
       !(name == "workspace" && ["status", "stats", "inbox", "memory-export"].contains(t.name)) &&
       !(name == "context_token" && t.name != "draft-submit") &&
       !(name == "at" && t.name == "evo-policy") &&
-      !(name == "note" && t.name == "dream-close") { required.push(name) }
+      !(name == "note" && t.name == "dream-close") &&
+      !(name == "run" && t.name == "skill-trace-list") &&
+      !(name == "include_trajectory" && t.name == "skill-trace-list") { required.push(name) }
   }
   { "type": "object", "properties": Json::object(properties), "required": required.to_json(), "additionalProperties": false }
 }

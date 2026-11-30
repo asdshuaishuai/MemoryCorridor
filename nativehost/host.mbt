@@ -84,7 +84,7 @@ pub fn execute(session : SessionState, request : Json) -> Json raise @base.Fault
   if legacy { @platform.open_root(root); @platform.lock() }
   let result = try {
     if op == "init" || op == "pack" || op == "unpack" {
-      for dir in ["raw", "wiki", "staging", "views", "vectors", "state/orders", "state/events", "state/reviews", "state/research", "state/suggestions", "state/overview", "state/evidence", "state/providers", "state/transactions", "state/transactions/history", ".corridor"] { @platform.mkdirs(dir) }
+      for dir in ["raw", "wiki", "staging", "views", "vectors", "state/orders", "state/events", "state/reviews", "state/research", "state/suggestions", "state/overview", "state/evidence", "state/providers", "state/skills", "state/transactions", "state/transactions/history", ".corridor"] { @platform.mkdirs(dir) }
     }
     let store : @vault.Storage = {
       read: @platform.read, digest: @platform.digest, write: @platform.write, remove: @platform.remove,

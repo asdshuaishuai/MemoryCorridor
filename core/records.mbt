@@ -6,7 +6,8 @@ pub fn state_directories() -> Array[String] {
   ["state/orders", "state/events", "state/reviews", "state/research",
    "state/suggestions", "state/overview", "state/evidence", "state/memory",
    "state/impacts", "state/providers", "state/provider-jobs", "state/extractions",
-   "state/dreams", "state/dream-work", "state/dream-notes", "state/workspaces", "state/evo"]
+   "state/dreams", "state/dream-work", "state/dream-notes", "state/workspaces", "state/evo",
+   "state/skills"]
 }
 
 // Sidecar text is host-supplied (OCR, PDF text) and could be arbitrarily long.
@@ -2017,6 +2018,12 @@ pub fn validate_record(entry : Entry, text : String) -> Unit raise @base.Fault {
         @base.fail("dream_work_error_invalid")
       }
     }
+  } else if entry.path == "state/skills/ledger.json" {
+    validate_skill_ledger(value)
+  } else if entry.path.has_prefix("state/skills/raw/") {
+    validate_skill_trace(entry, value)
+  } else if entry.path.has_prefix("state/skills/") {
+    @base.fail("skill_record_path_unsupported")
   } else if entry.path.has_prefix("state/events/") || entry.path.has_prefix("evo/events/") {
     let op = string("op")
     if op.is_empty() { @base.fail("event_operation_required") }

@@ -15,7 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ["README.md", "LICENSE", "NOTICE", "docs/protocol.md", "docs/ocr.md", "docs/web.md",
         "docs/visual-mbtmd.md", "docs/pack-format.md", "docs/wasm.md", "docs/release.md",
-        "docs/ci.md", "docs/memory.md", "docs/extending.md"]
+        "docs/ci.md", "docs/memory.md", "docs/extending.md", "docs/dashboard.md",
+        "docs/skill-evolution.md"]
 
 
 def digest(path):

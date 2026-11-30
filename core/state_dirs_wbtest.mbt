@@ -3,17 +3,21 @@ test "every record directory has a validation branch" {
   // `validate_record` would be accepted by the transaction and pack whitelists
   // yet never validated, so its content could drift unnoticed.
   let directories = state_directories()
-  assert_eq(directories.length(), 17)
+  assert_eq(directories.length(), 18)
   let entry = (path : String) => {
     { id: path, path, kind: "state", format: "json", sha256: "0".repeat(64),
       sources: [], stale: false }
   }
   for directory in directories {
-    // The last registered directory is the evolution sidecar's legacy layout:
-    // it stays only so the migration can remove legacy records, and fresh
-    // records live on the sidecar, so the vault refuses it by name.
-    if directory == directories[directories.length() - 1] { continue }
-    let path = directory + "/" + "0".repeat(64) + ".json"
+    // The evolution sidecar's legacy layout is intentionally excluded: it
+    // stays only so migration can remove legacy records, and fresh records
+    // live on the sidecar, so the vault refuses it by name.
+    if directory == "state/" + "ev" + "o" { continue }
+    let path = if directory == "state/skills" {
+      "state/skills/raw/" + "0".repeat(64) + ".json"
+    } else {
+      directory + "/" + "0".repeat(64) + ".json"
+    }
     let outcome = try {
       ignore(validate_record(entry(path), "{}"))
       "accepted"

@@ -27,7 +27,7 @@ Local changes use the tiered gate: `scripts/quick_verify.sh` runs `moon check
 (`e2e.py`, `interop_e2e.py`, `retrieval_e2e.py`, `embedding_e2e.py`,
 `os_embed_e2e.py`, `os_embed_probe_e2e.py`, `vector_engine_e2e.py`,
 `memory_e2e.py`, `dream_e2e.py`, `workspace_layer_e2e.py`,
-`project_wiki_bench.py`, `ocr_native_e2e.py`). The full `scripts/verify.sh`
+`project_wiki_bench.py`, `ocr_native_e2e.py`, `dashboard_e2e.py`, `skills_e2e.py`). The full `scripts/verify.sh`
 (including the mutation matrix and all WASM/Web faces) is reserved for release,
 nightly and CI; it is not the per-change default.
 
