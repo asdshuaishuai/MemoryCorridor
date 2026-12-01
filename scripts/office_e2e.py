@@ -9,12 +9,10 @@ served in `context`, extraction metadata, a committed page citing the binary
 original, full verify, and a corrupt-entry archive refusing extraction with a
 stable error family instead of returning partial text.
 """
-import hashlib
 import io
 import json
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 import zipfile
 

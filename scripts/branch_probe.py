@@ -11,7 +11,6 @@ import re
 from pathlib import Path
 import subprocess
 import tempfile
-import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 EXE = ROOT / "_build/native/debug/build/cli/cli.exe"

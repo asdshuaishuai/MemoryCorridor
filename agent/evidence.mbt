@@ -123,11 +123,6 @@ pub fn evidence_for_page_checked(store : @vault.Storage, entries : Array[@core.E
     .map(r => evidence_row_view(store, entries, r)).to_json()
 }
 
-pub fn evidence_for_page(store : @vault.Storage, entries : Array[@core.Entry], page : String) -> Json raise @base.Fault {
-  @vault.verify(store, entries)
-  evidence_for_page_checked(store, entries, page)
-}
-
 pub fn evidence_stats_unchecked(store : @vault.Storage, entries : Array[@core.Entry]) -> Json raise @base.Fault {
   let rows = evidence_rows_unchecked(store, entries)
   let mut valid = 0

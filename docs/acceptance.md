@@ -95,7 +95,7 @@
 | wasm ABI 与 CI 断言 | `wasm/`+`wasipure/` 双产物构建入 CI；`wasm_service_e2e.py`（corridor-host）与 `wasipure_e2e.py`（免宿主 wasmtime 直跑，含 --mcp） | pass |
 | 视图与正文单一事实源约束 | `views/*.mbt.md` 生成视图不等于权威页面源：`index/context.mbt` 快照注入 + `visual/declaration.mbt` 字面量契约 + `unregistered_e2e.py` | pass |
 | 真实 HTTP 与浏览器验证 | `web_e2e.py`（真实 socket 起服务、HEAD/431/host 门等敌意面）+ `reading_map_browser_cdp.py`（浏览器 CDP 阅读路径）+ CI 无浏览器时显式 SKIP 策略（`docs/ci.md`） | pass |
-| Louvain 观察 | `index/*` 图扩展/洞察 + `graph_probe.py`（确定性社区输出入 lint/insight） | pass |
+| Louvain 观察 | `index/*` 图扩展/洞察（确定性社区输出入 lint/insight），由索引与 lint 测试覆盖 | pass |
 
 ## 每期门禁共性（PROPOSAL §14 末段）
 
