@@ -42,8 +42,8 @@ def main():
     print("  not referenced:       %d" % len(uncovered))
     for branch in uncovered:
         print("    " + branch)
-    print("Run scripts/branch_probe.py or scripts/event_branch_probe.py to find "
-          "which of these a tamper can actually reach.")
+    print("Add the tamper case to scripts/record_validation_e2e.py after "
+          "confirming the branch is externally reachable.")
     return 0
 
 
