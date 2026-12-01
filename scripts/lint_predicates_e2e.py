@@ -14,6 +14,9 @@ import re
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from e2e_support import publish_page
 
 ROOT = Path(__file__).resolve().parents[1]
 EXE = ROOT / "_build/native/debug/build/cli/cli.exe"
@@ -36,21 +39,7 @@ def predicates(root):
 
 
 def publish(root, name, body, page_id, title):
-    (root / "raw" / name).write_text(body)
-    order = call(root, "scan")["orders"][0]
-    context = call(root, "context", order=order)
-    call(root, "analysis-submit", order=order,
-         context_token=context["context_token"],
-         analysis={"entities": [], "concepts": [title], "conflicts": [],
-                   "summary": title})
-    staging = root / "staging" / order
-    staging.mkdir(parents=True, exist_ok=True)
-    (staging / "page.md").write_text(
-        f"---\ntype: concept\ntitle: {title}\nsources: [\"raw/{name}\"]\n---\n{body}"
-    )
-    call(root, "commit", order=order,
-         pages=[{"id": page_id, "path": f"wiki/{page_id}.md",
-                 "staged": f"staging/{order}/page.md"}], at="2026-11-14T09:00:00Z")
+    publish_page(call, root, name, title, page_id, body, at="2026-11-14T09:00:00Z")
     return root / "wiki" / f"{page_id}.md"
 
 

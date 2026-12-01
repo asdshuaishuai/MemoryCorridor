@@ -22,6 +22,8 @@ reporting the whole run as `cancelled`. A run that hits a job budget is still
 reported as `cancelled`, which `gh run watch --exit-status` wrongly treats as
 success — check `gh run view` conclusions, not the watcher exit code.
 
+The e2e suites share `scripts/e2e_support.py` for the repeated CLI invocation and page-publication setup; each suite keeps its own assertions and fixtures.
+
 Local changes use the tiered gate: `scripts/quick_verify.sh` runs `moon check
 --deny-warn`, `moon test`, the native build, and the focused e2e set
 (`e2e.py`, `interop_e2e.py`, `retrieval_e2e.py`, `embedding_e2e.py`,

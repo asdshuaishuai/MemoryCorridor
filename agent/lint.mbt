@@ -140,10 +140,14 @@ fn lint_entry_shape(entries : Array[@core.Entry], issues : Array[Json]) -> Unit 
       seen_sources[source] = true
     }
   }
+  let active_raws : Map[String, Bool] = Map([])
+  for entry in entries {
+    if entry.kind == "raw" && !entry.stale { active_raws[entry.id] = true }
+  }
   for entry in entries {
     if !entry.stale {
       for source in entry.sources {
-        if !entries.iter().any(candidate => candidate.id == source && candidate.kind == "raw" && !candidate.stale) {
+        if !active_raws.contains(source) {
           lint_add(issues, "source_unresolved", entry.id, entry.path,
             "active entry references an unknown or stale raw source: " + source,
             "register or restore the raw source before publishing the entry", "error")
@@ -157,6 +161,10 @@ fn lint_entry_shape(entries : Array[@core.Entry], issues : Array[Json]) -> Unit 
 }
 
 fn lint_file_entries(store : @vault.Storage, entries : Array[@core.Entry], issues : Array[Json]) -> Unit {
+  // Resolve page sources and wikilinks through one id map; the nested scans
+  // made lint quadratic on page-heavy vaults.
+  let by_id : Map[String, @core.Entry] = Map([])
+  for candidate in entries { by_id[candidate.id] = candidate }
   for entry in entries {
     // Shape lint owns the diagnostic; this guard only prevents a damaged path
     // from reaching a storage adapter that may reject it as an unsafe access.
@@ -216,23 +224,20 @@ fn lint_file_entries(store : @vault.Storage, entries : Array[@core.Entry], issue
                   "frontmatter does not match the catalog entry", "submit the page through the engine so metadata and index are compiled together", "error")
               }
               for source in parsed.sources {
-                let mut raw : @core.Entry? = None
-                for candidate in entries {
-                  if candidate.id == source && candidate.kind == "raw" { raw = Some(candidate) }
-                }
-                match raw {
-                  None => lint_add(issues, "page_source_missing", entry.id, entry.path,
-                    "page references an unknown raw source: " + source, "register the source with scan before publishing the page", "error")
-                  Some(value) => if value.stale {
+                match by_id.get(source) {
+                  Some(value) if value.kind == "raw" => if value.stale {
                     lint_add(issues, "page_source_stale", entry.id, entry.path,
                       "page references a stale raw source: " + source, "replace the source or regenerate the page", "warning")
                   }
+                  _ => lint_add(issues, "page_source_missing", entry.id, entry.path,
+                    "page references an unknown raw source: " + source, "register the source with scan before publishing the page", "error")
                 }
               }
               if !entry.stale {
                 for link in parsed.links {
-                  if !entries.iter().any(e => e.id == link && @core.is_page(e) && !e.stale) {
-                    lint_add(issues, "wikilink_unresolved", entry.id, entry.path,
+                  match by_id.get(link) {
+                    Some(target) if @core.is_page(target) && !target.stale => ()
+                    _ => lint_add(issues, "wikilink_unresolved", entry.id, entry.path,
                       "wikilink target is missing or stale: " + link, "create or restore the target page, then recompile the page", "error")
                   }
                 }

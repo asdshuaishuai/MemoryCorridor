@@ -3,22 +3,16 @@
 stays deterministic and read-only, and empties as the work is finished."""
 import json
 from pathlib import Path
-import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from e2e_support import bind_call, publish_page
 
 ROOT = Path(__file__).resolve().parents[1]
 EXE = ROOT / "_build/native/debug/build/cli/cli.exe"
 
 
-def call(root, op, error=None, **fields):
-    value = json.loads(subprocess.run(
-        [str(EXE)], input=json.dumps({"op": op, "vault": str(root), **fields}) + "\n",
-        capture_output=True, text=True, check=True, timeout=60).stdout)
-    if error is None:
-        assert value["ok"], value
-        return value["result"]
-    assert not value["ok"] and error in value["error"], value
-    return value
+call = bind_call(EXE)
 
 
 WS = None
@@ -34,21 +28,7 @@ def kinds(root):
 
 
 def publish(root, name, body, page_id, title):
-    (root / "raw" / name).write_text(body)
-    created = call(root, "scan")["orders"]
-    order = created[0] if created else next(
-        row["id"] for row in call(root, "plan") if row["source"] == f"raw/{name}")
-    context = call(root, "context", order=order)
-    call(root, "analysis-submit", order=order, context_token=context["context_token"],
-         analysis={"entities": [], "concepts": [title], "conflicts": [], "summary": title})
-    staging = root / "staging" / order
-    staging.mkdir(parents=True, exist_ok=True)
-    (staging / "page.md").write_text(
-        f"---\ntype: concept\ntitle: {title}\nsources: [\"raw/{name}\"]\n---\n{body}"
-    )
-    call(root, "commit", order=order,
-         pages=[{"id": page_id, "path": f"wiki/{page_id}.md",
-                 "staged": f"staging/{order}/page.md"}], at="2026-10-23T09:00:00Z")
+    return publish_page(call, root, name, title, page_id, body, at="2026-10-23T09:00:00Z")
 
 
 def synthesis_text(sources, body):

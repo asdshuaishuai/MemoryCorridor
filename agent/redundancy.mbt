@@ -166,17 +166,23 @@ fn term_overlap(a : String, b : String) -> Double {
   let tb = distinct_tokens(@index.similar_tokens(b))
   if ta.is_empty() || tb.is_empty() { return 0.0 }
   let (small, big) = if ta.length() <= tb.length() { (ta, tb) } else { (tb, ta) }
+  let big_set : Map[String, Bool] = Map([])
+  for token in big { big_set[token] = true }
   let mut hit = 0
   for token in small {
-    if big.iter().any(x => x == token) { hit = hit + 1 }
+    if big_set.contains(token) { hit = hit + 1 }
   }
   hit.to_double() / small.length().to_double()
 }
 
 fn distinct_tokens(tokens : Array[String]) -> Array[String] {
   let out : Array[String] = []
+  let seen : Map[String, Bool] = Map([])
   for t in tokens {
-    if !out.iter().any(x => x == t) { out.push(t) }
+    if !seen.contains(t) {
+      seen[t] = true
+      out.push(t)
+    }
   }
   out
 }

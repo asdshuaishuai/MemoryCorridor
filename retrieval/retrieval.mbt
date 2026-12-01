@@ -206,6 +206,10 @@ pub fn load(store : @vault.Storage, entries : Array[@core.Entry]) -> Collection 
   for i = 0; i < pages.length(); i = i + 1 {
     if pages[i].id != expected[i].id || pages[i].sha256 != expected[i].sha256 { raise @base.Fault("index_corrupt_or_stale") }
   }
+  // Membership is checked once per chunk; a linear scan over pages here made
+  // loading quadratic in the number of pages (large vaults pay it on rebuild).
+  let page_ids : Map[String, Bool] = Map([])
+  for binding in pages { page_ids[binding.id] = true }
   let chunks : Array[ChunkRef] = @base.array(@base.field(payload, "chunks")).map(row => {
     @base.keys(row, ["id", "page", "index", "text_hash"])
     let index = match @base.field(row, "index") {
@@ -215,7 +219,7 @@ pub fn load(store : @vault.Storage, entries : Array[@core.Entry]) -> Collection 
     let page = @base.text(@base.field(row, "page"))
     let id = @base.text(@base.field(row, "id"))
     if id != page + "#" + index.to_string() { raise @base.Fault("index_corrupt_or_stale") }
-    if !pages.iter().any(binding => binding.id == page) { raise @base.Fault("index_corrupt_or_stale") }
+    if !page_ids.contains(page) { raise @base.Fault("index_corrupt_or_stale") }
     { id, page, index, text_hash: @base.text(@base.field(row, "text_hash")) }
   })
   let seen : Map[String, Bool] = Map([])

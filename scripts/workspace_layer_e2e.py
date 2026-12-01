@@ -15,6 +15,9 @@ import shutil
 import subprocess
 import tempfile
 import zipfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from e2e_support import publish_page
 
 ROOT = Path(__file__).resolve().parents[1]
 EXE = ROOT / "_build/native/debug/build/cli/cli.exe"
@@ -33,21 +36,7 @@ def call(vault, op, error=None, **fields):
 
 
 def publish(vault, raw_name, title, page_id, body):
-    (vault / "raw" / raw_name).parent.mkdir(parents=True, exist_ok=True)
-    (vault / "raw" / raw_name).write_text(body, encoding="utf-8")
-    order = call(vault, "scan")["orders"][0]
-    context = call(vault, "context", order=order)
-    call(vault, "analysis-submit", order=order, context_token=context["context_token"],
-         analysis={"entities": [], "concepts": [title], "conflicts": [], "summary": title})
-    staging = vault / "staging" / order
-    staging.mkdir(parents=True, exist_ok=True)
-    (staging / "page.md").write_text(
-        f"---\ntype: concept\ntitle: {title}\nsources: [\"raw/{raw_name}\"]\n---\n{body}",
-        encoding="utf-8")
-    call(vault, "commit", order=order,
-         pages=[{"id": page_id, "path": f"wiki/{page_id}.md",
-                 "staged": f"staging/{order}/page.md"}],
-         at="2026-11-20T10:00:00Z")
+    return publish_page(call, vault, raw_name, title, page_id, body, at="2026-11-20T10:00:00Z")
 
 
 def snapshot(files):

@@ -160,6 +160,27 @@ fn query_vector_values(vector_value : Json, space : @index.VectorSpace) -> Array
 
 // Host-supplied query vector over stored provider vectors. Used by `search`
 // and by `retrieve`'s system lane; the engine never embeds the query itself.
+fn current_vector_records(
+  store : @vault.Storage, entries : Array[@core.Entry], space : @index.VectorSpace,
+) -> Array[@index.VectorRecord] raise @base.Fault {
+  // One page map replaces a full entry scan per stored vector; both the
+  // `search` and `retrieve` system lanes use this same filter.
+  let pages : Map[String, String] = Map([])
+  for entry in entries {
+    if @core.is_page(entry) && !entry.stale { pages[entry.id] = entry.sha256 }
+  }
+  let records : Array[@index.VectorRecord] = []
+  for entry in entries {
+    if entry.kind == "vector" {
+      let record = @index.record_from_json(@base.parse(@vault.required(store, entry.path)))
+      if record.space == space && pages.get(record.page) == Some(record.sha256) {
+        records.push(record)
+      }
+    }
+  }
+  records
+}
+
 pub fn system_page_hits(
   store : @vault.Storage, entries : Array[@core.Entry], vector_value : Json, provider_value : Json,
 ) -> (@index.VectorSpace, Array[@index.VectorHit]) raise @base.Fault {
@@ -171,17 +192,7 @@ pub fn system_page_hits(
   let space = @index.space_from_json(@base.field(vector_value, "space"))
   require_registered_provider(store, entries, { "provider": provider_value }, "embedding", space)
   let values = query_vector_values(vector_value, space)
-  let records : Array[@index.VectorRecord] = []
-  for entry in entries {
-    if entry.kind == "vector" {
-      let record = @index.record_from_json(@base.parse(@vault.required(store, entry.path)))
-      if record.space == space &&
-        entries.iter().any(e => @core.is_page(e) && !e.stale && e.id == record.page && e.sha256 == record.sha256) {
-        records.push(record)
-      }
-    }
-  }
-  (space, @index.search_vectors(space, values, records, 100))
+  (space, @index.search_vectors(space, values, current_vector_records(store, entries, space), 100))
 }
 
 pub fn hybrid_search(
@@ -205,15 +216,7 @@ pub fn hybrid_search(
     let query_space = @index.space_from_json(@base.field(vector_value, "space"))
     require_registered_provider(store, entries, { "provider": provider_value }, "embedding", query_space)
     let values = query_vector_values(vector_value, query_space)
-    let records : Array[@index.VectorRecord] = []
-    for entry in entries {
-      if entry.kind == "vector" {
-        let record = @index.record_from_json(@base.parse(@vault.required(store, entry.path)))
-        if record.space == query_space && entries.iter().any(e => @core.is_page(e) && !e.stale && e.id == record.page && e.sha256 == record.sha256) {
-          records.push(record)
-        }
-      }
-    }
+    let records = current_vector_records(store, entries, query_space)
     (query_space, @index.search_vectors(query_space, values, records, 100), if records.is_empty() { "no_matching_vectors" } else { "brute_force" })
   }
   let scores : Map[String, Double] = Map([])

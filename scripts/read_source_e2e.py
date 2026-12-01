@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Verify read-source: registered metadata, digest verification, byte ranges for
 evidence anchors, binary extraction, revoked sources and bounded reads."""
-import json
 import os
 from pathlib import Path
-import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from e2e_support import bind_call
 
 ROOT = Path(__file__).resolve().parents[1]
 EXE = ROOT / "_build/native/debug/build/cli/cli.exe"
@@ -13,15 +14,7 @@ EXE = ROOT / "_build/native/debug/build/cli/cli.exe"
 os.environ["MEMORYCORRIDOR_OCR"] = "off"
 
 
-def call(root, op, error=None, **fields):
-    value = json.loads(subprocess.run(
-        [str(EXE)], input=json.dumps({"op": op, "vault": str(root), **fields}) + "\n",
-        capture_output=True, text=True, check=True, timeout=60).stdout)
-    if error is None:
-        assert value["ok"], value
-        return value["result"]
-    assert not value["ok"] and error in value["error"], value
-    return value
+call = bind_call(EXE)
 
 
 def byte_offset(text, needle):

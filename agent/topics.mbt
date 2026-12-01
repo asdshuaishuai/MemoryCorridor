@@ -8,10 +8,12 @@
 // the topic layer with its links and sources so a host can browse without
 // reading every page, and still knows which pages are stale.
 
-fn topic_view(store : @vault.Storage, entries : Array[@core.Entry], entry : @core.Entry) -> Json raise @base.Fault {
+fn topic_view(
+  store : @vault.Storage, entry : @core.Entry, raw_ids : Map[String, Bool],
+) -> Json raise @base.Fault {
   let text = @vault.required(store, entry.path)
   let page = @core.parse_page(text)
-  let sources = entry.sources.filter(s => entries.iter().any(e => e.id == s && e.kind == "raw" && !e.stale))
+  let sources = entry.sources.filter(s => raw_ids.contains(s))
   let stale_sources = entry.sources.filter(s => !sources.contains(s))
   {
     "id": entry.id,
@@ -31,12 +33,14 @@ pub fn topics(store : @vault.Storage, entries : Array[@core.Entry]) -> Json rais
   @vault.verify(store, entries)
   let rows = entries.filter(e => @core.is_page(e) && e.kind == "synthesis")
   rows.sort_by((a, b) => @base.compare(a.id, b.id))
+  let raw_ids : Map[String, Bool] = Map([])
+  for e in entries { if e.kind == "raw" && !e.stale { raw_ids[e.id] = true } }
   let views : Array[Json] = []
   let mut links = 0
   let mut stale = 0
   for entry in rows {
     if entry.stale { stale += 1 }
-    let view = topic_view(store, entries, entry)
+    let view = topic_view(store, entry, raw_ids)
     links += @base.array(@base.field(view, "links")).length()
     views.push(view)
   }
