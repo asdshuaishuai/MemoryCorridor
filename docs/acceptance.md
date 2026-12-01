@@ -96,7 +96,7 @@
 | 视图与正文单一事实源约束 | `views/*.mbt.md` 生成视图不等于权威页面源：`index/context.mbt` 快照注入 + `visual/declaration.mbt` 字面量契约 + `unregistered_e2e.py` | pass |
 | 真实 HTTP 与浏览器验证 | `web_e2e.py`（真实 socket 起服务、HEAD/431/host 门等敌意面）+ `reading_map_browser_cdp.py`（浏览器 CDP 阅读路径）+ CI 无浏览器时显式 SKIP 策略（`docs/ci.md`） | pass |
 | Louvain 观察 | `index/*` 图扩展/洞察（确定性社区输出入 lint/insight），由索引与 lint 测试覆盖 | pass |
-| 代码收缩与热路优化（续九十/九十一） | 删除无引用 `evidence_for_page` 包装、`demo_webui.sh`、`reading_map_browser.js`、`graph_probe.py` 与未使用 Python import；新增测试支持 `scripts/e2e_support.py` 并收缩 15 个 e2e 样板；`retrieval.load` 页 id Map、`index.search_vectors` 候选集合、`agent.current_vector_records` 页→哈希 Map、`topics` raw id 集合、`redundancy` token Map 均为同语义复杂度优化。`moon test` 377/377、受影响 e2e 与 `quick_verify.sh` 通过 | pass(scope note：能力/协议/错误码不变；未删除未跟踪的 `knowledge_init*` 与 `plugins/` 宿主原型) |
+| 代码收缩与热路优化（续九十/九十一） | 删除无引用 `evidence_for_page` 包装、`demo_webui.sh`、`reading_map_browser.js`、`graph_probe.py`、已失效的 `branch_probe.py`/`event_branch_probe.py` 与未使用 Python import；新增测试支持 `scripts/e2e_support.py` 并收缩 15 个 e2e 样板；`retrieval.load` 页 id Map、`index.search_vectors` 候选集合、`agent.current_vector_records` 页→哈希 Map、`topics` raw id 集合、`redundancy` token Map 均为同语义复杂度优化。`moon test` 377/377、受影响 e2e 与 `quick_verify.sh` 通过 | pass(scope note：能力/协议/错误码不变；未删除未跟踪的 `knowledge_init*` 与 `plugins/` 宿主原型) |
 
 ## 每期门禁共性（PROPOSAL §14 末段）
 
