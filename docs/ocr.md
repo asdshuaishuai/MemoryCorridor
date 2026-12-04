@@ -98,6 +98,7 @@ CLI 契约：
 ocr-adapter <文件>          # 纯文本
 ocr-adapter <文件> --json   # {sha256, kind, source, confidence?, text, pages?}
 ocr-adapter --version       # 版本与 runtime=embedded|external（发布打包探测用）
+ocr-adapter --selftest      # 加载 runtime + det 模型跑空白图（平台构建冒烟）
 ```
 
 运行时是纯 C 动态库（ONNX Runtime 1.31.1，MIT，可再分发；`fetch_ort.sh`
