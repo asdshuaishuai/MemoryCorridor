@@ -73,6 +73,6 @@ MCP 工具名对应 `corridor_memory_prefetch`、`corridor_workspace_wiki_plan`�
 
 ## 明确的边界
 
-- 核心不内嵌任何模型：语义总结、向量、冲突取舍、"是否值得建议" 都是宿主/模型的判断，引擎只提供候选、校验和账本。唯一例外是 native OCR 适配器内嵌 PP-OCRv4 与 ONNX Runtime；WASM 与 `base→agent` 不加载。
+- 核心不内嵌任何模型：语义总结、向量、冲突取舍、"是否值得建议" 都是宿主/模型的判断，引擎只提供候选、校验和账本。唯一例外是 native OCR 适配器内嵌 PP-OCRv4 与 ONNX Runtime（macOS arm64 / Linux x86_64·aarch64 / Windows x86_64）；WASM 与 `base→agent` 不加载。
 - WASM 入口只依赖纯核心，只执行纯函数 op：目录/页面/视图解析、关键词与向量检索、上下文装配、`graph` 系图查询和视觉渲染，以及 UTF-8 快照会话（配宿主编译回调，事务在实例内串行执行）；memory/impact/inbox 等需要 vault 磁盘或持久工单的操作都不在此面，宿主应改用 CLI/MCP。详见 [WASM 边界](docs/wasm.md)；完整操作面在 native CLI/MCP。
 - 引擎交付独立服务与 Web 传输层；跨 vault 用户级记忆未实现（`scope` 仅 `project`/`session`），实现进度见 [tasks.md](specs/engine/tasks.md)。

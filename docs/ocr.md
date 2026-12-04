@@ -50,9 +50,9 @@ CLI/MCP/Web 共用 `nativehost.execute`，因此导入后的 PDF/图片在同一
 - `MEMORYCORRIDOR_OCR=off`（或 `0`）同时关闭 scan/refresh 的导入调度和
   context 的兜底重试。
 - ONNX Runtime **默认嵌入 `ocr-adapter` 二进制**：构建时 `build.rs` 把
-  `runtime/libonnxruntime.dylib` 作为字节嵌入，启动时写入权限 0600 的临时文件
-  并 dlopen，随后解除链接。`ORT_DYLIB_PATH` 只在未嵌入构建或内嵌加载失败时
-  作为回退；再回退到适配器同目录的 runtime。
+  `runtime/` 下的平台 runtime（`.dylib`/`.so`/`.dll`）作为字节嵌入，启动时
+  写入权限 0600 的临时文件并 dlopen，随后解除链接。`ORT_DYLIB_PATH` 只在
+  未嵌入构建或内嵌加载失败时作为回退；再回退到适配器同目录的 runtime。
 - `MEMORYCORRIDOR_OCR_AT` 可覆盖 sidecar 的 `submitted_at`，用于测试和确定性
   复现；正常宿主使用 UTC 时钟。
 - 适配器缺失、启动失败、超时（120 s）、输出超过 2 MiB、JSON 非法、digest
@@ -87,9 +87,9 @@ adapters/ocr-rs/
   src/main.rs          单二进制管线（det DB 后处理 + rec CTC + PDF，自研实现）
   models/              PP-OCRv4 mobile：det 4.7 MB + rec 10.9 MB（cls 0.6 MB 方向校正），
                        字典 6623 行；共约 15 MB，入库
-  target/release/ocr-adapter   模型 + ONNX Runtime 均内嵌，构建产物约 61 MB
-  runtime/libonnxruntime.dylib 官方 ONNX Runtime（MIT，约 43 MB），构建输入，
-                       不入库；由 scripts/fetch_ort.sh 按校验和拉取
+  target/release/ocr-adapter   模型 + ONNX Runtime 均内嵌，构建产物约 50 MB
+  runtime/             平台 ONNX Runtime（MIT；macOS 约 32 MB），构建输入，
+                       不入库；由 scripts/fetch_ort.sh 按 wheel SHA-256 拉取
 ```
 
 CLI 契约：
@@ -97,16 +97,29 @@ CLI 契约：
 ```sh
 ocr-adapter <文件>          # 纯文本
 ocr-adapter <文件> --json   # {sha256, kind, source, confidence?, text, pages?}
+ocr-adapter --version       # 版本与 runtime=embedded|external（发布打包探测用）
 ```
 
-运行时是纯 C 动态库（Microsoft 官方构建，MIT，可再分发）。**嵌入构建**在
+运行时是纯 C 动态库（ONNX Runtime 1.31.1，MIT，可再分发；`fetch_ort.sh`
+从官方 Python wheel 中提取平台原生库并校验 wheel SHA-256）。**嵌入构建**在
 启动时把内嵌字节写到私有临时文件（0600）后 dlopen，并立即 unlink；没有
 外部 runtime 也能工作。没有 `runtime/` 的构建保持外部回退：先
-`ORT_DYLIB_PATH`，再适配器同目录 `libonnxruntime.dylib`/`.so`。
+`ORT_DYLIB_PATH`，再适配器同目录的平台 runtime。
 
-**平台**：macOS arm64 为当前验证目标；Linux/Windows 可按同一 load-dynamic
-契约对接官方 `.so`/`.dll`。release 包在适配器为嵌入构建时只携带
-`bin/ocr-adapter`，不再重复携带 runtime；非嵌入构建才把 runtime 放在同目录。
+**平台**（`fetch_ort.sh` 支持）：
+
+| 平台 | 架构 | 运行库 |
+| --- | --- | --- |
+| macOS 14+ | arm64 | `libonnxruntime.dylib` |
+| Linux（manylinux 2.28+） | x86_64 / aarch64 | `libonnxruntime.so` |
+| Windows | x86_64 | `onnxruntime.dll` |
+
+macOS x86_64 与 Windows arm64 没有 1.31.1 官方 wheel，脚本会明确拒绝而不是
+下载未校验的替代品。适配器本身可在三平台独立构建/运行；MemoryCorridor 的
+native CLI/MCP 宿主仍是 POSIX，Windows 由 WASM 服务面承载（WASM 面不提供
+OCR）。release 包在适配器为嵌入构建时只携带 `bin/ocr-adapter`（Windows 为
+`bin/ocr-adapter.exe`），不再重复携带 runtime；非嵌入构建才把 runtime 放在
+同目录。
 
 ## 安全约束
 
@@ -145,9 +158,10 @@ ocr-adapter <文件> --json   # {sha256, kind, source, confidence?, text, pages?
 ## 构建
 
 ```sh
-scripts/fetch_ort.sh                       # 校验和固定 1.31.1，构建输入
+scripts/fetch_ort.sh                       # 固定 1.31.1 wheel，按平台提取并校验
 cd adapters/ocr-rs && cargo build --release # build.rs 把 runtime 嵌入二进制
 cp target/release/ocr-adapter <部署目录>/   # 只需适配器；runtime 已在其中
+# Windows (Git Bash): cp target/release/ocr-adapter.exe <部署目录>/
 ```
 
 部署目录也可以是 release 的 `bin/`；CLI/MCP/Web 与 `ocr-adapter` 同级即可自动

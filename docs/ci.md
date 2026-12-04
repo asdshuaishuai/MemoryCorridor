@@ -15,6 +15,8 @@ budget:
   the archive and checksum as `memorycorridor-native-linux`. Budget:
   `timeout-minutes: 60`.
 
+`.github/workflows/ocr.yml` is an independent adapter matrix: it fetches the pinned ONNX Runtime wheel, builds `adapters/ocr-rs`, and runs `ocr-adapter --version` plus `--selftest` on Ubuntu, macOS arm64 and Windows x86_64. It does not run the POSIX-only native engine gate.
+
 The split exists because verify alone already runs close to four hours on a
 hosted runner: with packaging appended to the same job, a 240-minute budget was
 exhausted by the release step after the verify step had already succeeded,

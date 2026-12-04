@@ -116,16 +116,26 @@ def main():
         # Native OCR is optional payload: only ship a complete pair. The
         # adapter embeds the models; the runtime stays a separate licensed
         # library next to it, exactly where the adapter looks first.
-        ocr_adapter = ROOT / "adapters/ocr-rs/target/release/ocr-adapter"
+        ocr_candidates = [ROOT / "adapters/ocr-rs/target/release/ocr-adapter",
+                          ROOT / "adapters/ocr-rs/target/release/ocr-adapter.exe"]
+        ocr_adapter = next((path for path in ocr_candidates if path.is_file()), None)
         ocr_runtime = next((ROOT / "adapters/ocr-rs/runtime" / name for name in
                             ("libonnxruntime.dylib", "libonnxruntime.so", "onnxruntime.dll")
                             if (ROOT / "adapters/ocr-rs/runtime" / name).is_file()), None)
-        # An adapter built with the runtime embedded is ~61 MB (models 15 MB +
-        # runtime 43 MB). Only copy the external dylib for a non-embedded
-        # build; otherwise the release would carry the runtime twice.
-        ocr_embedded = ocr_adapter.is_file() and ocr_adapter.stat().st_size > 40 * 1024 * 1024
-        if ocr_adapter.is_file() and (ocr_embedded or ocr_runtime is not None):
-            copy_optional(stage, str(ocr_adapter.relative_to(ROOT)), "bin/ocr-adapter")
+        # Ask the adapter whether it embedded the runtime. The size fallback
+        # keeps older adapters usable; a wheel runtime can be smaller than the
+        # old ~43 MB release dylib, so size alone is not authoritative.
+        ocr_embedded = False
+        if ocr_adapter is not None:
+            try:
+                probe = subprocess.run([str(ocr_adapter), "--version"], capture_output=True,
+                                       text=True, timeout=10)
+                ocr_embedded = probe.returncode == 0 and "runtime=embedded" in probe.stdout
+            except (OSError, subprocess.SubprocessError):
+                ocr_embedded = ocr_adapter.stat().st_size > 40 * 1024 * 1024
+        if ocr_adapter is not None and (ocr_embedded or ocr_runtime is not None):
+            destination = "bin/ocr-adapter" + (".exe" if ocr_adapter.suffix == ".exe" else "")
+            copy_optional(stage, str(ocr_adapter.relative_to(ROOT)), destination)
             if ocr_runtime is not None and not ocr_embedded:
                 copy_optional(stage, str(ocr_runtime.relative_to(ROOT)), "bin/" + ocr_runtime.name)
         # NOTICE names these two files regardless of whether this host built

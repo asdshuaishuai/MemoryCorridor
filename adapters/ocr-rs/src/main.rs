@@ -66,8 +66,8 @@ struct Box2 {
 
 // The ONNX Runtime is a plain C dylib loaded at start. An embedded build
 // writes its bytes to a private temp file and dlopens that first; otherwise
-// resolution is $ORT_DYLIB_PATH, then libonnxruntime.dylib next to this
-// executable. This deliberately avoids ort-sys' static "download-binaries"
+// resolution is $ORT_DYLIB_PATH, then the platform runtime next to this
+// executable (libonnxruntime.dylib/.so or onnxruntime.dll). This deliberately avoids ort-sys' static "download-binaries"
 // build, which mis-executes the PP-OCRv4 recognition graph on macOS/arm64
 // (det fine, rec collapses to one token) while the official dylib is correct.
 fn embedded_runtime_path(bytes: &[u8]) -> Result<PathBuf, String> {
@@ -144,26 +144,61 @@ fn ort_environment() -> Result<ort::environment::Environment, String> {
         }
     }
     if let Some(dir) = std::env::current_exe().ok().and_then(|x| x.parent().map(|d| d.to_path_buf())) {
-        let cand = dir.join("libonnxruntime.dylib");
+        let library = if cfg!(target_os = "windows") {
+            "onnxruntime.dll"
+        } else if cfg!(target_os = "macos") {
+            "libonnxruntime.dylib"
+        } else {
+            "libonnxruntime.so"
+        };
+        let cand = dir.join(library);
         if cand.exists() {
             return ort::init_from(&cand)
-                .map_err(|e| format!("loading ORT dylib {}: {e}", cand.display()))?
+                .map_err(|e| format!("loading ORT library {}: {e}", cand.display()))?
                 .build()
                 .map_err(|e| e.to_string());
         }
     }
-    Err("ONNX Runtime dylib not found: set ORT_DYLIB_PATH or place libonnxruntime.dylib next to ocr-adapter".to_string())
+    Err("ONNX Runtime library not found: set ORT_DYLIB_PATH or place the platform runtime next to ocr-adapter".to_string())
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.iter().any(|a| a == "--version") {
+        println!(
+            "ocr-adapter {} runtime={}",
+            env!("CARGO_PKG_VERSION"),
+            if EMBEDDED_ORT.is_some() { "embedded" } else { "external" }
+        );
+        return;
+    }
+    if args.iter().any(|a| a == "--selftest") {
+        let env = match ort_environment() {
+            Ok(environment) => environment,
+            Err(error) => {
+                eprintln!("{error}");
+                exit(2);
+            }
+        };
+        let image = image::DynamicImage::new_rgb8(640, 640);
+        match ocr_image(&env, &image) {
+            Ok((text, confidence)) => {
+                println!("selftest ok text_bytes={} confidence={confidence:.4}", text.len());
+            }
+            Err(error) => {
+                eprintln!("selftest failed: {error}");
+                exit(1);
+            }
+        }
+        return;
+    }
     let json = args.iter().any(|a| a == "--json");
     // Strict CLI: unknown flags and extra positional arguments are refused
     // outright, matching the engine's "unknown fields rejected" discipline
     // (续十六围猎 C-low: `--weird file` and second paths used to be ignored).
     let positional: Vec<String> = args.iter().skip(1).filter(|a| !a.starts_with("--")).cloned().collect();
     for a in args.iter().skip(1) {
-        if a.starts_with("--") && a != "--json" {
+        if a.starts_with("--") && a != "--json" && a != "--version" && a != "--selftest" {
             eprintln!("unknown flag: {a}");
             exit(2);
         }

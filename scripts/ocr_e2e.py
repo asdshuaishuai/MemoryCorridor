@@ -30,8 +30,14 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 CLI = REPO / "_build/native/debug/build/cli/cli.exe"
 OCR_BIN = Path(os.environ["OCR_BIN"]) if os.environ.get("OCR_BIN") else None
+if sys.platform == "win32":
+    _runtime_name = "onnxruntime.dll"
+elif sys.platform == "darwin":
+    _runtime_name = "libonnxruntime.dylib"
+else:
+    _runtime_name = "libonnxruntime.so"
 RUNTIME = Path(os.environ.get("ORT_DYLIB_PATH") or
-               REPO / "adapters/ocr-rs/runtime/libonnxruntime.dylib")
+               REPO / "adapters/ocr-rs/runtime" / _runtime_name)
 FIXTURE_PYTHON = os.environ.get("FIXTURE_PYTHON") or shutil.which("python3")
 DOC = ["龙泉窑青瓷以粉青与梅子青著称",
        "哥窑以开片釉闻名紫口铁足为辨识特征",
@@ -68,7 +74,8 @@ from fpdf import FPDF
 DOC = %r
 candidates = ["/System/Library/Fonts/STHeiti Medium.ttc",
               "/System/Library/Fonts/Hiragino Sans GB.ttc",
-              "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]
+              "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+              "C:/Windows/Fonts/msyh.ttc", "C:/Windows/Fonts/simhei.ttf"]
 font_path = next((c for c in candidates if os.path.exists(c)), None)
 if not font_path:
     print("no-cjk-font"); sys.exit(3)
@@ -111,6 +118,13 @@ def main():
               "extraction_e2e.py in verify.sh.")
         return 0
     embedded_runtime = Path(OCR_BIN).stat().st_size > 40 * 1024 * 1024
+    try:
+        probe = subprocess.run([str(OCR_BIN), "--version"], capture_output=True,
+                               text=True, timeout=10)
+        if probe.returncode == 0:
+            embedded_runtime = "runtime=embedded" in probe.stdout
+    except (OSError, subprocess.SubprocessError):
+        pass
     if not RUNTIME.is_file() and not embedded_runtime:
         print("SKIP ocr_e2e: ONNX Runtime is neither embedded in the adapter "
               "nor present at %s (run scripts/fetch_ort.sh)" % RUNTIME)

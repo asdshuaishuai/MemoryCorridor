@@ -1,0 +1,41 @@
+name: OCR adapter platforms
+
+# The native engine itself remains POSIX-hosted. This job proves the optional
+# host-side OCR adapter (models + official ONNX Runtime) builds and loads on
+# the three supported OS families; the engine gates stay in verify.yml.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  adapter:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-14, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      PYTHON: python
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python for the pinned wheel extractor
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build and probe the OCR adapter
+        shell: bash
+        run: |
+          python --version
+          cargo --version
+          sh scripts/fetch_ort.sh
+          (cd adapters/ocr-rs && cargo build --release)
+          BIN=adapters/ocr-rs/target/release/ocr-adapter
+          if [ -f "$BIN.exe" ]; then BIN="$BIN.exe"; fi
+          "$BIN" --version
+          "$BIN" --selftest

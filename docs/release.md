@@ -17,7 +17,7 @@ the adjacent `.sha256` file covers the archive itself.
 ## Native OCR payload (optional)
 
 When `adapters/ocr-rs/target/release/ocr-adapter` exists, the archive also
-carries `bin/ocr-adapter`. An embedded build (~61 MB) already contains the
+carries `bin/ocr-adapter` (`ocr-adapter.exe` on Windows). An embedded build (~50 MB) already contains the
 official MIT-licensed ONNX Runtime and the PP-OCRv4 mobile models, so no
 external runtime file is shipped. A non-embedded build (~18 MB) ships
 `libonnxruntime.dylib` (or the platform `.so`/`.dll`) beside it. Native CLI/MCP
