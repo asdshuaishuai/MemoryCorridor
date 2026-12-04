@@ -497,7 +497,7 @@ MUTATIONS = [
 
     ("topics must report a revoked source instead of dropping it",
      "agent/topics.mbt",
-     '  let sources = entry.sources.filter(s => entries.iter().any(e => e.id == s && e.kind == "raw" && !e.stale))',
+     '  let sources = entry.sources.filter(s => raw_ids.contains(s))',
      '  let sources = entry.sources',
      "topics: semantic layer, material exclusion",
      "topics_e2e.py"),
